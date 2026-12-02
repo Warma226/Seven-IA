@@ -14,10 +14,10 @@ Pages.tirer = {
     view.innerHTML = `<div class="simple">
       <div class="card hero simple-hero">
         <div class="hero-icon"><span class="ball">7</span></div>
-        <p class="hero-title" style="margin-top:14px">Prochaine somme</p>
-        <p class="hero-sub">Calcul exact sur les 26 978 328 combinaisons + test de toutes les méthodes sur vos tirages précédents.</p>
+        <p class="hero-title" style="margin-top:14px">Un tirage pour chaque partie</p>
+        <p class="hero-sub">7 numéros et leur somme pour chaque partie (toutes les 3 min), comparés automatiquement aux vrais résultats.</p>
         <div class="next-draw" id="next"></div>
-        <button class="primary big-btn" id="go">Calculer et tirer</button>
+        <button class="primary big-btn" id="go">Tirer</button>
         <div id="out"></div>
       </div>
       <p class="muted" style="text-align:center"><a href="#/accueil">Analyses détaillées</a> · <a href="#/admin">Ajouter des résultats</a></p>
@@ -27,6 +27,19 @@ Pages.tirer = {
   },
 
   INTERVAL: 180, // un tirage toutes les 3 minutes (tvbet.tv)
+
+  /* Un tirage par partie, conservé (localStorage) pour ne pas changer au rechargement. */
+  _picks() { try { return JSON.parse(localStorage.getItem("sept_picks") || "{}"); } catch (e) { return {}; } },
+  _savePicks(p) { try { const keys = Object.keys(p).sort().slice(-500); localStorage.setItem("sept_picks", JSON.stringify(Object.fromEntries(keys.map((k) => [k, p[k]])))); } catch (e) {} },
+  pickFor(t) {
+    const p = this._picks(), k = String(t);
+    if (!p[k]) {
+      const pool = Array.from({ length: 42 }, (_, i) => i + 1), d = [], a = new Uint32Array(7); crypto.getRandomValues(a);
+      for (let i = 0; i < 7; i++) d.push(pool.splice(a[i] % pool.length, 1)[0]);
+      p[k] = d; this._savePicks(p);
+    }
+    return p[k];
+  },
 
   /* Heure des prochains tirages : calée sur le dernier tirage connu, sinon sur la grille des 3 minutes. */
   async schedule() {
@@ -45,7 +58,8 @@ Pages.tirer = {
     const hm = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
     const tick = () => {
       if (!document.body.contains(el)) return clearInterval(this._clock);
-      const sc = this._sched; while (sc.next <= Date.now()) sc.next += sc.step;
+      const sc = this._sched; let moved = false; while (sc.next <= Date.now()) { sc.next += sc.step; moved = true; }
+      if (moved && document.querySelector(".simple-result")) Pages.tirer.run(true);
       const left = Math.max(0, Math.round((sc.next - Date.now()) / 1000));
       el.innerHTML = `<div class="nd-time">Prochain tirage à <b>${hm(sc.next)}</b> <span class="nd-cd">dans ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}</span></div>
         <div class="muted nd-note">${sc.exact ? "Horaire calé sur le dernier tirage enregistré" : "Horaire approximatif (un tirage toutes les 3 min) — ajoutez des résultats réels pour le caler"}</div>`;
@@ -88,7 +102,7 @@ Pages.tirer = {
     return rows.sort((a, b) => a.mae - b.mae);
   },
 
-  async run() {
+  async run(quiet = false) {
     const btn = document.getElementById("go"), out = document.getElementById("out");
     btn.disabled = true; btn.textContent = "Calcul en cours…";
     const [dist, sums] = await Promise.all([API.get("/api/probability/sum-distribution"), API.get("/api/analysis/sums?window=0&scope=auto")]);
@@ -97,33 +111,37 @@ Pages.tirer = {
     const hist = sums.series.map((s) => s.total);
     const bt = hist.length >= 40 ? this.backtest(hist, mean) : null;
 
-    // tirage animé
-    const pool = Array.from({ length: 42 }, (_, i) => i + 1), draw = [];
-    const rnd = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
-    for (let i = 0; i < 7; i++) draw.push(pool.splice(rnd(pool.length), 1)[0]);
-
     const sc = this._sched || (await this.schedule());
     const hm = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-    const upcoming = Array.from({ length: 10 }, (_, i) => sc.next + i * sc.step);
+    const draw = this.pickFor(sc.next), drawSum = draw.reduce((a, b) => a + b, 0);
+    let reals = [];
+    try { reals = (await API.get("/api/draws?limit=200")).items.filter((d) => d.source !== "simulation"); } catch (e) {}
+    const realAt = (t) => reals.find((d) => Math.abs(new Date(d.drawn_at).getTime() - t) <= sc.step / 2);
+    const picks = this._picks();
+    const past = Object.keys(picks).map(Number).filter((t) => t < sc.next).sort((a, b) => b - a).slice(0, 5).reverse();
+    const games = [...past, ...Array.from({ length: 10 }, (_, i) => sc.next + i * sc.step)].map((t) => ({ t, pick: this.pickFor(t), real: realAt(t) }));
+    const cmp = Object.keys(picks).map(Number).map((t) => ({ pick: picks[t], real: realAt(t) })).filter((x) => x.real);
+    const stat = cmp.length ? { n: cmp.length, avg: cmp.reduce((a, x) => a + x.pick.filter((n) => x.real.numbers.includes(n)).length, 0) / cmp.length } : null;
     out.innerHTML = `
       <div class="simple-result">
-        <div class="hero-number" style="margin:18px 0 6px">${fmt.num(mean, 1)}</div>
-        <p class="hero-title" style="font-size:20px">Somme attendue</p>
-        <p class="hero-sub" style="margin-bottom:16px">
-          <b>50 %</b> de chances entre <b>${q.q25} et ${q.q75}</b> · <b>80 %</b> entre ${q.q10} et ${q.q90} · <b>95 %</b> entre ${q.q025} et ${q.q975}<br>
-          Plus de 150,5 : <b>50 %</b> · Moins de 150,5 : <b>50 %</b> · Somme exacte la plus fréquente : ${best.sum} (${fmt.pct(best.probability, 2)})
-        </p>
+        <p class="hero-title" style="font-size:20px;margin-top:22px">Tirage pour la partie de ${hm(sc.next)}</p>
         <div class="hero-balls" id="balls">${draw.map((n, i) => `<div class="slot"><span>${i + 1}${i ? "e" : "re"}</span><div class="nball" style="opacity:0;transform:scale(.4);transition:all .25s ${i * 0.18}s">${n}</div></div>`).join("")}</div>
-        <p class="hero-meta">Tirage au hasard : somme ${draw.reduce((a, b) => a + b, 0)}. Aucune combinaison n'a plus de chances qu'une autre.</p>
+        <div class="hero-number" style="margin:18px 0 4px;font-size:64px">${drawSum}</div>
+        <p class="hero-sub" style="margin:0">Somme du tirage</p>
+        <p class="hero-meta" style="white-space:normal">Repères exacts pour toute partie : somme moyenne ${fmt.num(mean, 1)} · 50 % de chances entre ${q.q25} et ${q.q75} · plus ou moins de 150,5 : 50 / 50.<br>Tirage au hasard : aucune combinaison n'a plus de chances qu'une autre.</p>
       </div>
       <div class="stats-inner" style="margin-top:18px;text-align:left">
-        <h2 style="text-align:center">Sommes attendues aux prochaines heures de tirage</h2>
+        <h2 style="text-align:center">Un tirage pour chaque partie</h2>
         <div class="form-row" style="justify-content:center"><label>Choisir une heure</label><input type="time" id="at" step="60"><button id="at-go">Voir</button></div>
-        <div id="at-res" class="muted" style="text-align:center;white-space:normal;margin-bottom:8px"></div>
-        <div class="table-wrap"><table><thead><tr><th>Heure</th><th class="num">Somme attendue</th><th class="num">50 % de chances</th><th class="num">Plus / moins de 150,5</th></tr></thead><tbody>
-          ${upcoming.map((t) => `<tr><td><b>${hm(t)}</b></td><td class="num">${fmt.num(mean, 1)}</td><td class="num">${q.q25} – ${q.q75}</td><td class="num">50 % / 50 %</td></tr>`).join("")}
+        <div id="at-res" style="text-align:center;white-space:normal;margin-bottom:8px"></div>
+        <div class="table-wrap"><table class="games"><thead><tr><th>Partie</th><th>Tirage</th><th class="num">Somme</th><th>Résultat réel</th></tr></thead><tbody>
+          ${games.map((g) => `<tr${g.t === sc.next ? ' class="next-row"' : ""}><td><b>${hm(g.t)}</b>${g.t === sc.next ? ' <span class="nd-cd" style="margin:0 0 0 6px">prochaine</span>' : g.t < Date.now() ? ' <span class="muted">passée</span>' : ""}</td>
+            <td><div class="mini-balls">${g.pick.map((n) => `<span class="nball sm${g.real && g.real.numbers.includes(n) ? " hit" : ""}">${n}</span>`).join("")}</div></td>
+            <td class="num"><b>${g.pick.reduce((a, b) => a + b, 0)}</b></td>
+            <td>${g.real ? `${g.real.numbers.join("-")} (somme ${g.real.total}) — <b>${g.pick.filter((n) => g.real.numbers.includes(n)).length}/7</b> bon(s)` : '<span class="muted">—</span>'}</td></tr>`).join("")}
         </tbody></table></div>
-        <p class="muted" style="white-space:normal;margin:10px 0 0">La valeur est la même à chaque heure : chaque tirage est indépendant, l'heure et les résultats précédents ne changent pas les probabilités.</p>
+        ${stat ? `<p style="text-align:center;margin:10px 0 0">Sur ${stat.n} partie(s) comparée(s) : <b>${fmt.num(stat.avg, 2)}</b> bon numéro par tirage en moyenne (le hasard pur donne <b>1,17</b>).</p>` : ""}
+        <p class="muted" style="white-space:normal;margin:10px 0 0">Chaque tirage est fait au hasard (générateur cryptographique), une fois par partie, puis conservé. Les vrais résultats ajoutés sont comparés automatiquement.</p>
       </div>
       <div class="stats-inner" style="margin-top:18px;text-align:left">
         <h2 style="text-align:center">Méthodes testées sur vos ${hist.length} tirages précédents</h2>
@@ -138,9 +156,11 @@ Pages.tirer = {
       const [h, m] = v.split(":").map(Number), target = new Date(); target.setHours(h, m, 0, 0);
       if (target.getTime() < Date.now() - 60000) target.setDate(target.getDate() + 1);
       const k = Math.max(0, Math.round((target.getTime() - sc.next) / sc.step)), t = sc.next + k * sc.step;
-      document.getElementById("at-res").innerHTML = `Tirage le plus proche : <b>${hm(t)}</b>${new Date(t).toDateString() !== new Date().toDateString() ? " (demain)" : ""} — somme attendue <b>${fmt.num(mean, 1)}</b>, 50 % de chances entre <b>${q.q25} et ${q.q75}</b>, 95 % entre ${q.q025} et ${q.q975}.`;
+      const pk = Pages.tirer.pickFor(t);
+      document.getElementById("at-res").innerHTML = `Partie de <b>${hm(t)}</b>${new Date(t).toDateString() !== new Date().toDateString() ? " (demain)" : ""} :
+        <div class="mini-balls" style="justify-content:center;margin:8px 0">${pk.map((n) => `<span class="nball sm">${n}</span>`).join("")}</div>somme <b>${pk.reduce((a, b) => a + b, 0)}</b>`;
     };
     requestAnimationFrame(() => document.querySelectorAll("#balls .nball").forEach((b) => { b.style.opacity = 1; b.style.transform = "none"; }));
-    btn.disabled = false; btn.textContent = "Recalculer et tirer";
+    btn.disabled = false; btn.textContent = "Actualiser";
   },
 };

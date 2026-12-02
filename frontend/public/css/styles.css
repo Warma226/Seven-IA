@@ -242,3 +242,7 @@ body.simple-mode main { margin-left: 0; }
 .nd-time { font-size: 18px; }
 .nd-cd { display: inline-block; margin-left: 8px; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: #b2501f; font-weight: 700; font-variant-numeric: tabular-nums; }
 .nd-note { font-size: 12px; margin-top: 4px; }
+
+.mini-balls { display: flex; gap: 5px; flex-wrap: nowrap; }
+.nball.hit { background: linear-gradient(145deg, #4cd08b, #22a565); box-shadow: 0 6px 12px -6px rgba(34, 165, 101, .8); }
+table.games tr.next-row { background: rgba(253, 232, 220, .55); }
