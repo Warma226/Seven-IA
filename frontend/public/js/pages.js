@@ -323,6 +323,7 @@ const Pages = {
               <input id="m-date" type="datetime-local"><button id="m-add">Ajouter</button></div>
             <p id="a-res" class="muted"></p></div>
         </div>
+        ${Pages._captureCard()}
         <div class="card"><h2>Règles du jeu et paramètres d'analyse (config/game_rules.json)</h2>
           <p class="muted">Recopiez ici la répartition officielle des couleurs et ajustez les seuils. Les couleurs doivent couvrir les 42 numéros sans doublon.</p>
           <textarea id="a-rules" style="min-height:260px">${fmt.esc(JSON.stringify(rules, null, 2))}</textarea>
@@ -396,6 +397,7 @@ const Pages = {
           <h2 style="margin-top:16px">Collecte automatique MelBet</h2>
           <p class="muted" style="white-space:normal">Impossible depuis une page GitHub : un site statique ne peut ni tourner en continu ni interroger MelBet (navigateur bloqué par la politique CORS, et aucune API publique). La collecte automatique se fait avec la version serveur (install_windows.bat ou VPS) dès qu'un accès officiel est obtenu — voir docs/DEMANDE_ACCES_TVBET_MELBET.md.</p></div>
       </div>
+      ${Pages._captureCard()}
       <div class="card"><h2>Règles du jeu (couleurs, seuils)</h2>
         <textarea id="a-rules" style="min-height:240px">${fmt.esc(JSON.stringify(rules, null, 2))}</textarea>
         <div class="form-row"><button class="primary" id="a-rules-save">Enregistrer les règles</button></div></div>

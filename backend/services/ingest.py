@@ -142,7 +142,7 @@ def import_pasted(db, rules, text: str) -> dict:
     rows = parse_pasted(text, rules.total_balls, rules.drawn_balls)
     report = {"rows": len(rows), "inserted": 0, "duplicates": 0, "invalid": 0, "errors": [], "detected": rows}
     for i, fields in enumerate(rows, start=1):
-        res = ingest_one(db, rules, "manual", fields)
+        res = ingest_one(db, rules, "import", fields)
         key = {"inserted": "inserted", "duplicate": "duplicates"}.get(res["status"], "invalid")
         report[key] += 1
         if key == "invalid" and len(report["errors"]) < 50:

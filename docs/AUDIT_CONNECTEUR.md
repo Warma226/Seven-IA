@@ -31,6 +31,14 @@ Le logiciel n'invente pas ces informations : l'analyse des couleurs reste désac
 - Le programme **MelBet Partners** (affiliation) fournit des statistiques de trafic, pas de flux de résultats. Un comparatif d'outils d'affiliation indique d'ailleurs qu'il ne propose pas d'API de reporting.
 - Il existe des « scrapers » tiers non officiels des cotes MelBet. Ils décodent le flux interne du site : nous ne les utilisons pas, pour les raisons données ci-dessous.
 
+### Capture depuis le navigateur de l'utilisateur (favori « Capture SEPT »)
+
+C'est la meilleure solution disponible sans accord officiel. Le favori, exécuté par l'utilisateur sur la page Résultats de MelBet qu'il consulte, lit le texte affiché et le transmet à SEPT (`window.postMessage`, vers l'origine de SEPT uniquement). SEPT détecte les tirages (`parse_pasted`), les dédoublonne et les enregistre avec la source « Import ».
+
+- Le mode **suivi** relit l'onglet toutes les 60 s **sans le recharger** : aucune requête n'est faite vers MelBet en dehors de ce que la page fait d'elle-même.
+- L'import automatique n'est accepté que si le message vient d'un domaine contenant « melbet ». Sinon, SEPT demande une confirmation.
+- Limite : le cadre vidéo de TVBET (autre domaine) n'est pas lisible par le favori. Il faut utiliser la page Résultats.
+
 ## 3. Obstacles identifiés
 
 1. **Pas d'API publique.** Ni MelBet ni TVBET ne publient de documentation ouverte. Toute URL que l'on « trouverait » en inspectant le site serait un endpoint interne non documenté.

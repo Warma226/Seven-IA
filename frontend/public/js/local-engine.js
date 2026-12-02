@@ -244,7 +244,7 @@ const LocalEngine = (() => {
       case route === "POST /api/import/csv" || route === "POST /api/import/paste": {
         const paste = p.endsWith("paste"); const rows = paste ? parsePasted(String(body)) : parseCSV(String(body));
         const rep = { rows: rows.length, inserted: 0, duplicates: 0, invalid: 0, errors: [], detected: paste ? rows : undefined };
-        rows.forEach((f, i) => { const r = ingest(paste ? "manual" : "import", f); if (r.status === "inserted") rep.inserted++; else if (r.status === "duplicate") rep.duplicates++; else { rep.invalid++; if (rep.errors.length < 50) rep.errors.push({ line: i + 2, error: r.error }); } });
+        rows.forEach((f, i) => { const r = ingest("import", f); if (r.status === "inserted") rep.inserted++; else if (r.status === "duplicate") rep.duplicates++; else { rep.invalid++; if (rep.errors.length < 50) rep.errors.push({ line: i + 2, error: r.error }); } });
         if (rep.invalid) alert("data_anomaly", "warning", `${rep.invalid} ligne(s) rejetée(s) à l'import`);
         log("INFO", "import", `${paste ? "Collage" : "Import CSV"} : ${rep.inserted} ajoutés, ${rep.duplicates} doublons, ${rep.invalid} rejetés`); save(); return ok(rep); }
       case route === "GET /api/analysis/sums": { const [d, m] = scoped(q); return ok({ ...m, ...sums(d) }); }

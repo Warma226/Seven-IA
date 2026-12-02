@@ -31,6 +31,16 @@ Cette version tourne entièrement dans le navigateur, sans serveur. Elle fait le
 - les données sont enregistrées **dans votre navigateur** (exportez une sauvegarde depuis Administration) ;
 - **pas de collecte automatique** : un site GitHub ne peut pas interroger MelBet en continu. Ajoutez les résultats par import CSV, saisie manuelle ou **« Coller des résultats »** (copiez le tableau de la page Résultats de MelBet et collez-le : les tirages sont détectés automatiquement).
 
+### Capture MelBet en 1 clic (favori « Capture SEPT »)
+
+Dans **Administration**, faites glisser **Capture SEPT** et **Suivi SEPT** dans la barre de favoris. Ensuite :
+
+1. ouvrez MelBet → *Résultats* → TV-Games → 7Bet ;
+2. cliquez sur **Capture SEPT** : SEPT s'ouvre avec les tirages détectés, il reste à cliquer sur « Importer » ;
+3. ou cliquez sur **Suivi SEPT** et cochez « Importer automatiquement » : la page MelBet est relue toutes les 60 s tant que l'onglet reste ouvert, et seuls les nouveaux tirages sont ajoutés.
+
+Le favori lit uniquement le texte déjà affiché dans votre onglet. Il n'envoie aucune requête supplémentaire à MelBet, ne lit pas vos cookies et ne contourne aucune protection. Il fonctionne avec la version en ligne comme avec la version serveur.
+
 La version serveur (ci-dessous) ajoute la collecte automatique, PostgreSQL, les alertes temps réel et l'accès depuis plusieurs appareils. Elle se met à jour à chaque `git push` sur `main` (workflow `.github/workflows/pages.yml`, qui lance aussi les tests).
 
 ## Installation sous Windows

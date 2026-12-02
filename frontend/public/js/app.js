@@ -70,6 +70,7 @@ const App = {
 
   init() {
     document.getElementById("static-banner").hidden = !window.SEPT_STATIC;
+    Capture.init();
     window.addEventListener("hashchange", App.route);
     document.getElementById("menu-btn").onclick = () => document.getElementById("sidebar").classList.toggle("open");
     document.getElementById("window-select").onchange = (e) => { App.ctx.window = +e.target.value; App.route(); };
