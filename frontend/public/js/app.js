@@ -5,8 +5,9 @@ const App = {
   refreshTimer: null,
 
   async route() {
-    const page = (location.hash.replace("#/", "") || "accueil");
-    const def = Pages[page] || Pages.accueil;
+    const page = (location.hash.replace("#/", "") || "tirer");
+    const def = Pages[page] || Pages.tirer;
+    document.body.classList.toggle("simple-mode", !!def.simple);
     App.current = page;
     document.querySelectorAll(".sidebar a").forEach((a) => a.classList.toggle("active", a.dataset.page === page));
     document.getElementById("toolbar").hidden = !def.toolbar;

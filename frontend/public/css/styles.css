@@ -225,3 +225,15 @@ details summary { cursor: pointer; color: var(--muted); margin: 8px 0; }
   .stats-row .stat .l { font-size: 12px; }
 }
 .static-banner { background: linear-gradient(90deg, #f1efff, #fdeef4); color: #4b3fc0; border-color: #dcd6fb; }
+
+/* ------------------------------------------------------------------ mode simple */
+body.simple-mode .sidebar, body.simple-mode .menu-btn { display: none; }
+body.simple-mode main { margin-left: 0; }
+.simple { max-width: 720px; margin: 10px auto 0; }
+.simple-hero { padding-bottom: 30px; }
+.big-btn {
+  font-size: 20px; padding: 18px 44px; border-radius: 999px; margin-top: 6px;
+  box-shadow: 0 16px 32px -12px rgba(238, 122, 67, .75);
+}
+.big-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 20px 36px -12px rgba(238, 122, 67, .85); }
+@media (max-width: 900px) { .big-btn { font-size: 18px; padding: 16px 30px; width: 100%; } }

@@ -22,6 +22,16 @@ Elle collecte les tirages (7 boules parmi 42), les enregistre, calcule les **pro
 
 Aucune URL MelBet ou TVBET n'a été inventée. Le logiciel ne contourne aucune protection et n'utilise ni compte ni cookie MelBet.
 
+## Mode simple : un bouton « Calculer et tirer »
+
+C'est l'écran d'accueil. Un clic donne trois choses :
+
+- **la somme attendue** et ses fourchettes exactes (50 %, 80 % et 95 % de chances), calculées sur les 26 978 328 combinaisons ;
+- **le test, sur vos tirages précédents, de toutes les méthodes « à partir de l'historique »** (dernière somme, moyennes glissantes, tendance, rebond…), avec leur erreur réelle ;
+- **un tirage de 7 numéros au hasard.**
+
+Les tirages étant indépendants, aucune méthode ne prédit la somme exacte. Le tableau de test le montre sur vos propres données.
+
 ## Version en ligne (GitHub Pages)
 
 **https://warma226.github.io/Seven-IA/**
