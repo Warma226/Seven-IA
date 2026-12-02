@@ -39,6 +39,18 @@ C'est la meilleure solution disponible sans accord officiel. Le favori, exécut�
 - L'import automatique n'est accepté que si le message vient d'un domaine contenant « melbet ». Sinon, SEPT demande une confirmation.
 - Limite : le cadre vidéo de TVBET (autre domaine) n'est pas lisible par le favori. Il faut utiliser la page Résultats.
 
+### Autres plateformes qui diffusent 7Bet (2 décembre 2026)
+
+- 7Bet est produit par TVBET et distribué à plus de 100 opérateurs, dont 1xBet, MelBet, 22Bet, Parimatch et Pin-Up. **Les tirages sont les mêmes partout** : changer de bookmaker ne donne pas de nouvelle source.
+- Tous ces opérateurs intègrent le même cadre TVBET. Aucun ne publie d'API de résultats ouverte. Le favori « Capture SEPT » fonctionne sur la page Résultats de n'importe lequel d'entre eux ; l'import automatique accepte leurs domaines.
+- **TVBET propose des flux (« Feeds ») pour 15 jeux, avec cotes dynamiques**, réservés aux bookmakers et casinos partenaires. C'est la seule vraie source de données sans vidéo. Contact : sales@tvbet.tv. Formats et conditions sur demande.
+- TVBET a une page de démonstration publique (tvbet.tv/demo). Si les résultats précédents y apparaissent en texte, le favori « Capture SEPT » peut les lire depuis cet onglet ; s'ils sont dessinés dans la vidéo, ce n'est pas exploitable.
+
+### Règles confirmées
+
+- Un tirage toutes les 3 minutes, 21 boules bleues et 21 noires (tvbet.tv).
+- Bleues = numéros pairs, noires = impairs (wizardofodds.com). Les probabilités publiées sur ce site (somme bleue > 73,5 = 52,9 %, etc.) sont retrouvées exactement par le moteur (test `test_official_color_markets_match_published_values`).
+
 ## 3. Obstacles identifiés
 
 1. **Pas d'API publique.** Ni MelBet ni TVBET ne publient de documentation ouverte. Toute URL que l'on « trouverait » en inspectant le site serait un endpoint interne non documenté.

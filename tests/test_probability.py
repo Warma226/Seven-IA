@@ -96,3 +96,13 @@ def test_summary_with_colors():
     s = exact.theoretical_summary(rules)
     assert s["colors"]["c0"]["expected_count"] == pytest.approx(7 * 7 / 42)
     assert s["thresholds"]["over"][1]["probability"] == pytest.approx(0.5)
+
+
+def test_official_color_markets_match_published_values():
+    """Valeurs publiées par Wizard of Odds pour 7Bet (pairs = bleues, impairs = noires)."""
+    blue, black = list(range(2, 43, 2)), list(range(1, 43, 2))
+    assert exact.prob_color_sum_over(blue, 73.5) == pytest.approx(0.529, abs=5e-4)
+    assert exact.prob_color_sum_over(black, 73.5) == pytest.approx(0.482, abs=5e-4)
+    assert exact.color_count_distribution(21)[3] == pytest.approx(0.295, abs=5e-4)
+    assert exact.color_count_distribution(21)[0] == pytest.approx(0.0043, abs=5e-5)
+    assert exact.prob_sum_under(50.5) == pytest.approx(0.0001, abs=1e-5)

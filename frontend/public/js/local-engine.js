@@ -9,10 +9,11 @@ const LocalEngine = (() => {
   const KEY = "sept_static_v1";
   const N = 42, K = 7;
   const DEFAULT_RULES = {
-    game_name: "7Bet", provider: "TVBET", total_balls: 42, drawn_balls: 7, colors: {}, colors_verified: false,
+    game_name: "7Bet", provider: "TVBET", total_balls: 42, drawn_balls: 7,
+    colors: { bleu: Array.from({ length: 21 }, (_, i) => 2 * i + 2), noir: Array.from({ length: 21 }, (_, i) => 2 * i + 1) }, colors_verified: false,
     sum_thresholds: { under: [50.5, 75.5, 100.5, 125.5, 150.5, 175.5], over: [125.5, 150.5, 175.5, 200.5, 225.5, 250.5] },
-    color_sum_thresholds: [20.5, 30.5, 40.5, 50.5, 60.5, 70.5, 80.5], sum_histogram_bin_width: 10,
-    analysis_windows: [20, 50, 100, 500, 1000, 0], expected_draw_interval_seconds: 300,
+    color_sum_thresholds: [50.5, 60.5, 73.5, 80.5, 90.5, 100.5], sum_histogram_bin_width: 10,
+    analysis_windows: [20, 50, 100, 500, 1000, 0], expected_draw_interval_seconds: 180,
   };
   const DISCLAIMER = "Fréquences observées sur l'historique. Chaque tirage est indépendant : ces chiffres ne prédisent pas le prochain tirage.";
 

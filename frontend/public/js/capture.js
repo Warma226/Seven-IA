@@ -25,7 +25,9 @@ b.title="Cliquer pour arrêter le suivi";b.onclick=function(){clearInterval(wind
 
   autoEnabled() { try { return localStorage.getItem("sept_auto_capture") === "1"; } catch (e) { return false; } },
   setAuto(v) { try { localStorage.setItem("sept_auto_capture", v ? "1" : "0"); } catch (e) {} },
-  isMelbet(origin) { try { return /melbet/i.test(new URL(origin).hostname); } catch (e) { return false; } },
+  /* Domaines d'opérateurs connus qui diffusent les jeux TVBET (mêmes tirages partout). */
+  OPERATORS: /(melbet|1xbet|1x-bet|22bet|betwinner|paripesa|megapari|linebet|betandyou|888starz|parimatch|pin-?up|helabet|tvbet)/i,
+  isMelbet(origin) { try { return Capture.OPERATORS.test(new URL(origin).hostname); } catch (e) { return false; } },
 
   pending: null,
   _seen: new Set(),
@@ -67,7 +69,7 @@ Pages.capture = {
       <p class="subtitle">Résultats reçus depuis l'onglet MelBet ouvert dans votre navigateur (favori « Capture SEPT »).</p>
       ${!p ? `<div class="card"><p>Aucune capture reçue pour l'instant.</p><p class="muted">Installez le favori depuis <a href="#/admin">Administration</a>, ouvrez la page Résultats de MelBet (TV-Games → 7Bet), puis cliquez sur le favori.</p></div>` : `
       <div class="card">
-        <p>Source : <b>${fmt.esc(p.source_url || p.origin)}</b> ${Capture.isMelbet(p.origin) ? tag("live").replace("Direct", "MelBet") : `<span class="tag">autre site</span>`}</p>
+        <p>Source : <b>${fmt.esc(p.source_url || p.origin)}</b> ${Capture.isMelbet(p.origin) ? tag("live").replace("Direct", "Bookmaker TVBET") : `<span class="tag">autre site</span>`}</p>
         <p><b>${rows.length} tirage(s) détecté(s)</b>${p.result ? ` — déjà importé : ${p.result.inserted} ajouté(s), ${p.result.duplicates} doublon(s)` : ""}</p>
         <div class="table-wrap"><table><thead><tr><th>Partie</th><th>Date</th><th>Numéros</th><th class="num">Somme</th></tr></thead><tbody>
           ${rows.slice(0, 200).map((r) => `<tr><td>${fmt.esc(r.game_id || "—")}</td><td>${fmt.esc(r.drawn_at || "—")}</td><td>${r.numbers.join(" · ")}</td><td class="num">${r.numbers.reduce((a, b) => a + b, 0)}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">Aucune suite de 7 numéros (1 à 42) trouvée dans la page. Ouvrez bien la page Résultats de 7Bet avant de cliquer sur le favori.</td></tr>`}
@@ -75,7 +77,7 @@ Pages.capture = {
         ${needToken ? `<div class="form-row" style="margin-top:12px"><label>Jeton administrateur</label><input type="password" id="c-tok" size="30"></div>` : ""}
         <div class="form-row" style="margin-top:12px">
           <button class="primary" id="c-import" ${rows.length ? "" : "disabled"}>Importer ${rows.length} tirage(s)</button>
-          <label><input type="checkbox" id="c-auto" ${Capture.autoEnabled() ? "checked" : ""}> Importer automatiquement les prochaines captures venant de MelBet</label>
+          <label><input type="checkbox" id="c-auto" ${Capture.autoEnabled() ? "checked" : ""}> Importer automatiquement les prochaines captures venant d'un bookmaker diffusant TVBET (MelBet, 1xBet, 22Bet…)</label>
         </div>
         <p id="c-res" class="muted"></p></div>`}
       <div class="card"><h2>Comment ça marche</h2>
@@ -102,7 +104,7 @@ Pages._captureCard = () => `
       <a class="pill" style="margin:0" href="${Capture.bookmarklet(true)}" onclick="event.preventDefault();App.toast('Faites glisser ce bouton dans la barre de favoris')"><span class="spark">✦</span>Suivi SEPT</a>
     </div>
     <ol class="muted" style="white-space:normal;line-height:1.6">
-      <li>Ouvrez MelBet → <b>Résultats</b> → TV-Games → <b>7Bet</b> (choisissez la date si besoin).</li>
+      <li>Ouvrez la page <b>Résultats</b> → TV-Games → <b>7Bet</b> de MelBet <i>ou de tout autre bookmaker qui diffuse TVBET</i> (1xBet, 22Bet, Betwinner…) : ce sont les mêmes tirages partout.</li>
       <li>Cliquez sur <b>Capture SEPT</b> : SEPT s'ouvre avec les tirages détectés, il reste à cliquer sur « Importer ».</li>
       <li><b>Suivi SEPT</b> relit la page toutes les 60 s tant que l'onglet reste ouvert (sans la recharger) et cochez « Importer automatiquement » dans SEPT.</li>
     </ol></div>`;

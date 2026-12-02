@@ -18,7 +18,7 @@ Elle collecte les tirages (7 boules parmi 42), les enregistre, calcule les **pro
 | Import CSV, saisie manuelle, collage de résultats, export CSV, simulation | ✅ |
 | Version en ligne sans serveur (GitHub Pages) | ✅ |
 | **Connexion en direct aux données 7Bet** | ⏳ **Bloquée par l'accès** : aucune API publique n'existe. Le connecteur est prêt et se configure sans code dès réception d'un accès officiel. Voir [docs/AUDIT_CONNECTEUR.md](docs/AUDIT_CONNECTEUR.md) |
-| Répartition des couleurs | ⏳ À recopier depuis les règles officielles ([docs/CONFIGURATION.md](docs/CONFIGURATION.md)) |
+| Répartition des couleurs | ✅ Configurée : bleu = pairs, noir = impairs (sources publiques, vérifiée par les probabilités publiées). À confirmer sur la page Règles du bookmaker (`colors_verified`) |
 
 Aucune URL MelBet ou TVBET n'a été inventée. Le logiciel ne contourne aucune protection et n'utilise ni compte ni cookie MelBet.
 
@@ -97,7 +97,7 @@ backend/
   collectors/collector.py boucle de collecte, reconnexion, alertes
   services/               validation, ingestion (CSV/manuel), alertes, diffusion WebSocket
 frontend/public/          tableau de bord (HTML/CSS/JS sans dépendance, graphiques canvas)
-tests/                    46 tests : mathématiques, base, connecteurs, collecteur, API
+tests/                    47 tests : mathématiques, base, connecteurs, collecteur, API
 docs/                     audit du connecteur, demande d'accès, configuration
 ```
 
