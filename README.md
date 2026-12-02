@@ -15,11 +15,23 @@ Elle collecte les tirages (7 boules parmi 42), les enregistre, calcule les **pro
 | Collecteur (interrogation, validation, reconnexion, alertes, horodatage) | ✅ |
 | Analyse des cotes (probabilité implicite, marge, espérance) | ✅ |
 | Tableau de bord web temps réel (WebSocket) + Administration | ✅ |
-| Import CSV, saisie manuelle, export CSV, simulation | ✅ |
+| Import CSV, saisie manuelle, collage de résultats, export CSV, simulation | ✅ |
+| Version en ligne sans serveur (GitHub Pages) | ✅ |
 | **Connexion en direct aux données 7Bet** | ⏳ **Bloquée par l'accès** : aucune API publique n'existe. Le connecteur est prêt et se configure sans code dès réception d'un accès officiel. Voir [docs/AUDIT_CONNECTEUR.md](docs/AUDIT_CONNECTEUR.md) |
 | Répartition des couleurs | ⏳ À recopier depuis les règles officielles ([docs/CONFIGURATION.md](docs/CONFIGURATION.md)) |
 
 Aucune URL MelBet ou TVBET n'a été inventée. Le logiciel ne contourne aucune protection et n'utilise ni compte ni cookie MelBet.
+
+## Version en ligne (GitHub Pages)
+
+**https://warma226.github.io/Seven-IA/**
+
+Cette version tourne entièrement dans le navigateur, sans serveur. Elle fait les mêmes calculs et affiche les mêmes pages, mais :
+
+- les données sont enregistrées **dans votre navigateur** (exportez une sauvegarde depuis Administration) ;
+- **pas de collecte automatique** : un site GitHub ne peut pas interroger MelBet en continu. Ajoutez les résultats par import CSV, saisie manuelle ou **« Coller des résultats »** (copiez le tableau de la page Résultats de MelBet et collez-le : les tirages sont détectés automatiquement).
+
+La version serveur (ci-dessous) ajoute la collecte automatique, PostgreSQL, les alertes temps réel et l'accès depuis plusieurs appareils. Elle se met à jour à chaque `git push` sur `main` (workflow `.github/workflows/pages.yml`, qui lance aussi les tests).
 
 ## Installation sous Windows
 
@@ -75,7 +87,7 @@ backend/
   collectors/collector.py boucle de collecte, reconnexion, alertes
   services/               validation, ingestion (CSV/manuel), alertes, diffusion WebSocket
 frontend/public/          tableau de bord (HTML/CSS/JS sans dépendance, graphiques canvas)
-tests/                    45 tests : mathématiques, base, connecteurs, collecteur, API
+tests/                    46 tests : mathématiques, base, connecteurs, collecteur, API
 docs/                     audit du connecteur, demande d'accès, configuration
 ```
 
@@ -95,7 +107,7 @@ docs/                     audit du connecteur, demande d'accès, configuration
 | GET | `/api/odds/compare` | Cotes comparées à la théorie |
 | GET | `/api/alerts` | Alertes |
 | WS | `/ws` | Événements temps réel : `draw`, `status`, `alert` |
-| POST | `/api/draws`, `/api/import/csv`, `/api/odds` | Saisie, import, cotes (admin) |
+| POST | `/api/draws`, `/api/import/csv`, `/api/import/paste`, `/api/odds` | Saisie, import CSV, collage de résultats, cotes (admin) |
 | GET/PUT/POST | `/api/admin/...` | Connecteur, règles, journaux, base, sauvegarde (admin) |
 
 Les routes d'administration exigent l'en-tête `X-Admin-Token`.

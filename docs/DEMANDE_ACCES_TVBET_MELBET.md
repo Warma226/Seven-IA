@@ -26,3 +26,49 @@
 1. Mettre les secrets dans `.env` (par exemple `TVBET_API_KEY=...`), jamais dans le dépôt Git.
 2. Dans `config/connector.json`, choisir le type `tvbet_partner` (ou `melbet_official`), renseigner `items_path` et `fields` à partir de l'exemple JSON fourni, puis passer `authorization_confirmed` à `true`.
 3. Dans Administration, cliquer sur « Interroger maintenant » pour tester, puis vérifier les journaux.
+
+---
+
+## Messages prêts à envoyer
+
+### 1. À TVBET (en anglais — source primaire des résultats 7Bet)
+
+> **Objet :** Read-only results feed request – 7Bet (7/42)
+>
+> Hello,
+>
+> I am developing SEPT INTELLIGENCE, a statistics dashboard for the 7Bet game (7 balls out of 42) as offered on MelBet. The tool only reads results: it does not accept bets and does not redistribute your video stream.
+>
+> I would like to know whether TVBET offers a read-only results feed for 7Bet, and under which conditions. Specifically:
+> 1. protocol (REST, WebSocket, webhooks), base URL and a sandbox;
+> 2. authentication method (API key, IP whitelist — server IP: ____);
+> 3. a sample JSON payload for a finished round (round ID, timestamp and timezone, the 7 numbers in drawing order, status, sum);
+> 4. the official ball/colour mapping and the list of markets with their settlement rules;
+> 5. whether odds are included, and how markets/selections are identified;
+> 6. historical results access (pagination, depth), rate limits, and draw frequency;
+> 7. permitted use (internal statistical analysis) and any geographic restrictions.
+>
+> If such access is only available through an operator or an aggregator, could you tell me which partner to contact?
+>
+> Thank you,
+> ______ (name, company, country, e-mail, phone)
+
+### 2. À MelBet (support ou MelBet Partners — en anglais ou en français)
+
+> **Objet :** Accès aux résultats des TV-Games (7Bet) – flux en lecture seule
+>
+> Bonjour,
+>
+> Je développe un outil d'analyse statistique pour le jeu 7Bet (TV-Games, 7 numéros sur 42) proposé sur MelBet. L'outil ne fait que lire les résultats : il ne prend aucun pari et ne rediffuse rien publiquement.
+>
+> Pourriez-vous m'indiquer :
+> 1. s'il existe un flux ou une API de résultats (lecture seule) accessible aux partenaires ou affiliés, et à quelles conditions ;
+> 2. si la collecte automatisée de la page Résultats publique est autorisée, et à quelle fréquence ;
+> 3. la répartition officielle des couleurs des 42 boules et la liste des marchés 7Bet.
+>
+> Si vous préférez, je peux passer par le programme MelBet Partners.
+>
+> Merci d'avance,
+> ______ (nom, pays, e-mail)
+
+**Conseil :** envoyez aussi le message de MelBet par le chat du support, depuis votre compte. Une réponse écrite qui autorise la collecte de la page Résultats suffit pour activer la collecte automatique de cette page dans la version serveur. Conservez cette réponse.

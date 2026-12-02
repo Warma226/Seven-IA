@@ -25,6 +25,12 @@ Le logiciel n'invente pas ces informations : l'analyse des couleurs reste désac
 | 4 | **Reconnaissance visuelle de la vidéo** | Possible en théorie | L'autorisation d'exploiter le flux vidéo. C'est fragile (changements d'habillage, qualité) et lourd (OCR/vision en continu). Non implémentée |
 | — | **Saisie manuelle / import CSV** | **Opérationnel dès maintenant** | — |
 
+### Constats complémentaires (2 décembre 2026)
+
+- MelBet dispose d'une rubrique **Résultats** publique sur son site, consultable sans pari. Le règlement de MelBet contient aussi une section « TV-Games ». C'est la source la plus directe, mais son exploitation automatisée n'est pas autorisée par écrit : on la consulte à la main et on colle son contenu dans l'outil (fonction « Coller des résultats »).
+- Le programme **MelBet Partners** (affiliation) fournit des statistiques de trafic, pas de flux de résultats. Un comparatif d'outils d'affiliation indique d'ailleurs qu'il ne propose pas d'API de reporting.
+- Il existe des « scrapers » tiers non officiels des cotes MelBet. Ils décodent le flux interne du site : nous ne les utilisons pas, pour les raisons données ci-dessous.
+
 ## 3. Obstacles identifiés
 
 1. **Pas d'API publique.** Ni MelBet ni TVBET ne publient de documentation ouverte. Toute URL que l'on « trouverait » en inspectant le site serait un endpoint interne non documenté.
@@ -42,7 +48,7 @@ Le logiciel n'invente pas ces informations : l'analyse des couleurs reste désac
 - `backend/connectors/tvbet/partner.py` et `backend/connectors/melbet/official.py` : des points d'entrée qui refusent de démarrer sans accès officiel et qui expliquent pourquoi.
 - Le garde-fou `authorization_confirmed` : le connecteur reste inactif tant que l'administrateur n'a pas attesté que l'accès est autorisé.
 - Le collecteur gère l'interrogation périodique, la validation, le dédoublonnage, la reconnexion avec backoff exponentiel, l'alerte « flux interrompu » ou « flux muet » et l'horodatage de la dernière réception. Un code 401, 403 ou 429 est traité comme un refus : le collecteur ralentit et ne force pas.
-- En attendant le direct : l'import CSV, la saisie manuelle et une **simulation** clairement étiquetée pour tester toute la chaîne.
+- En attendant le direct : l'import CSV, la saisie manuelle, le **collage de résultats** (copier la page Résultats de MelBet et la coller : les tirages sont détectés automatiquement) et une **simulation** clairement étiquetée.
 
 ## 5. Si la source fournie est un WebSocket ou un push
 

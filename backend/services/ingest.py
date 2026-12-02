@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import re
 import io
 import json
 
@@ -89,3 +90,61 @@ def export_csv(draws: list[dict]) -> str:
     for d in draws:
         w.writerow([d["game_id"], d["drawn_at"], *d["numbers"], d["total"], d["even_count"], d["source"]])
     return buf.getvalue()
+
+
+_PASTE_RE = re.compile(
+    r"(\d{1,2}[./]\d{1,2}[./]\d{4}[ T,]+\d{1,2}:\d{2}(?::\d{2})?)"   # 02.12.2026 13:05
+    r"|(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?)"                 # 2026-12-02 13:05
+    r"|(\d{1,2}:\d{2}(?::\d{2})?)"                                    # heure seule
+    r"|(\d+(?:[.,]\d+)?)"                                             # nombre
+)
+
+
+def parse_pasted(text: str, total_balls: int = 42, drawn: int = 7) -> list[dict]:
+    """Extrait les tirages d'un texte copié depuis une page de résultats (MelBet, TVBET…).
+
+    Repère les suites de ``drawn`` numéros distincts entre 1 et ``total_balls`` (sur une ligne
+    ou une par ligne), et rattache la date et l'identifiant de partie (nombre de 5 chiffres ou
+    plus) qui les précèdent. Une somme écrite juste après est contrôlée. Les heures seules et
+    les nombres décimaux (cotes) sont ignorés.
+    """
+    out: list[dict] = []
+    run: list[int] = []
+    date = gid = None
+    pos = 0
+    while (m := _PASTE_RE.search(text, pos)):
+        pos = m.end()
+        if m.group(1) or m.group(2):
+            date = m.group(1) or m.group(2); run = []; continue
+        if m.group(3):
+            run = []; continue
+        tok = m.group(4)
+        if "." in tok or "," in tok:
+            run = []; continue
+        if len(tok) >= 5:
+            gid = tok; run = []; continue
+        v = int(tok)
+        if 1 <= v <= total_balls and v not in run:
+            run.append(v)
+            if len(run) == drawn:
+                rec = {"game_id": gid, "drawn_at": date, "numbers": list(run)}
+                after = re.match(r"\D{0,12}(\d{2,3})", text[pos:])
+                if after and int(after.group(1)) == sum(run):
+                    rec["total"] = int(after.group(1)); pos += after.end()
+                out.append(rec)
+                gid = date = None; run = []
+        else:
+            run = [v] if 1 <= v <= total_balls else []
+    return out
+
+
+def import_pasted(db, rules, text: str) -> dict:
+    rows = parse_pasted(text, rules.total_balls, rules.drawn_balls)
+    report = {"rows": len(rows), "inserted": 0, "duplicates": 0, "invalid": 0, "errors": [], "detected": rows}
+    for i, fields in enumerate(rows, start=1):
+        res = ingest_one(db, rules, "manual", fields)
+        key = {"inserted": "inserted", "duplicate": "duplicates"}.get(res["status"], "invalid")
+        report[key] += 1
+        if key == "invalid" and len(report["errors"]) < 50:
+            report["errors"].append({"line": i, "error": res["error"]})
+    return report

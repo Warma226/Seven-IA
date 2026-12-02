@@ -36,7 +36,7 @@ const App = {
     const el = document.getElementById("conn");
     el.classList.remove("ok", "warn", "bad");
     const map = { "connecté": ["ok", "Source connectée"], "reconnexion": ["warn", "Reconnexion…"], "non_configuré": ["warn", "Source non configurée"],
-      "accès_refusé": ["bad", "Accès refusé"], "arrêté": ["bad", "Collecteur arrêté"], "hors_ligne": ["bad", "Serveur injoignable"] };
+      "accès_refusé": ["bad", "Accès refusé"], "arrêté": ["bad", "Collecteur arrêté"], "hors_ligne": ["bad", "Serveur injoignable"], "hors_ligne_statique": ["warn", "Version en ligne (sans serveur)"] };
     const [cls, label] = map[status] || ["warn", status];
     el.classList.add(cls);
     document.getElementById("conn-label").textContent = label;
@@ -69,6 +69,7 @@ const App = {
   },
 
   init() {
+    document.getElementById("static-banner").hidden = !window.SEPT_STATIC;
     window.addEventListener("hashchange", App.route);
     document.getElementById("menu-btn").onclick = () => document.getElementById("sidebar").classList.toggle("open");
     document.getElementById("window-select").onchange = (e) => { App.ctx.window = +e.target.value; App.route(); };

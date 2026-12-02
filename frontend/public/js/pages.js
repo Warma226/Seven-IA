@@ -15,7 +15,7 @@ const Pages = {
         API.get("/api/alerts?open=1&limit=99").catch(() => ({ items: [] }))]);
       const c = st.collector, last = st.last_draw, theo = sums.theoretical.mean;
       const statusLabel = { "connecté": "Source connectée", "reconnexion": "Reconnexion en cours", "non_configuré": "Source non configurée",
-        "accès_refusé": "Accès refusé par la source", "arrêté": "Collecteur arrêté" }[c.status] || c.status;
+        "accès_refusé": "Accès refusé par la source", "arrêté": "Collecteur arrêté", "hors_ligne_statique": "Version en ligne (sans collecte automatique)" }[c.status] || c.status;
       const ord = (i) => (i === 0 ? "1re" : `${i + 1}e`);
       const delta = last ? last.total - theo : null;
       const deltaTxt = delta === null ? "" : delta === 0 ? "Exactement la moyenne théorique"
@@ -220,9 +220,13 @@ const Pages = {
           <label>Contient le n°</label><input id="h-number" type="number" min="1" max="42" style="width:70px">
           <label>Du</label><input id="h-date_from" type="date"><label>au</label><input id="h-date_to" type="date">
           <button class="primary" id="h-go">Filtrer</button>
-          <a href="/api/draws/export.csv" download><button type="button">Export CSV</button></a></div>
+          <button type="button" id="h-export">Export CSV</button></div>
           <div class="table-wrap" id="h-table"></div></div>`;
       document.getElementById("h-go").onclick = () => { st.offset = 0; draw(); };
+      document.getElementById("h-export").onclick = () => {
+        if (window.SEPT_STATIC) API.download("sept-intelligence-tirages.csv", LocalEngine.exportCSV());
+        else location.href = "api/draws/export.csv";
+      };
       await draw();
     },
   },
@@ -277,6 +281,7 @@ const Pages = {
   admin: {
     toolbar: false,
     async render(view) {
+      if (window.SEPT_STATIC) return Pages._adminStatic(view);
       if (!API.token()) {
         view.innerHTML = `<h1>Administration</h1><div class="card"><p>Saisissez le jeton administrateur (valeur ADMIN_TOKEN du fichier .env).</p>
           <div class="form-row"><input type="password" id="a-tok" size="40"><button class="primary" id="a-login">Se connecter</button><span id="a-err" class="neg"></span></div></div>`;
@@ -308,6 +313,11 @@ const Pages = {
             <h2 style="margin-top:16px">Import CSV</h2>
             <p class="muted">En-têtes acceptés : <code>game_id;drawn_at;n1;…;n7</code> ou <code>game_id;drawn_at;numbers</code> (numbers = 3-12-18-25-30-33-41).</p>
             <div class="form-row"><input type="file" id="a-file" accept=".csv,text/csv"><button id="a-import">Importer</button></div>
+            <h2 style="margin-top:16px">Coller des résultats</h2>
+            <p class="muted" style="white-space:normal">Ouvrez la page Résultats de MelBet (TV-Games → 7Bet) dans votre navigateur, sélectionnez le tableau, copiez (Ctrl+C) et collez ici. Les suites de 7 numéros, les dates et les n° de partie sont détectés automatiquement.</p>
+            <textarea id="p-text" placeholder="Collez ici le texte copié depuis la page de résultats…" style="min-height:110px"></textarea>
+            <div class="form-row" style="margin-top:8px"><button id="p-preview">Prévisualiser</button><button class="primary" id="p-send">Importer</button></div>
+            <div id="p-res" class="muted" style="white-space:normal"></div>
             <h2 style="margin-top:16px">Saisie manuelle</h2>
             <div class="form-row"><input id="m-id" placeholder="ID partie (facultatif)" size="16"><input id="m-nums" placeholder="7 numéros : 3 12 18 25 30 33 41" size="30">
               <input id="m-date" type="datetime-local"><button id="m-add">Ajouter</button></div>
@@ -341,8 +351,70 @@ const Pages = {
           numbers: document.getElementById("m-nums").value, drawn_at: dt ? new Date(dt).toISOString() : null });
         res(r.data.status === "inserted" ? `Ajouté : somme ${r.data.draw.total}` : r.data.status === "duplicate" ? "Déjà enregistré" : "Refusé : " + r.data.error);
       });
+      Pages._bindPaste(act);
       act("a-rules-save", async () => { await API.send("PUT", "/api/admin/rules", JSON.parse(document.getElementById("a-rules").value)); App.toast("Règles enregistrées"); });
       act("a-logout", async () => { API.setToken(""); App.route(); });
     },
+  },
+  _bindPaste(act) {
+    const show = (rows) => rows.length
+      ? `<b>${rows.length} tirage(s) détecté(s)</b><br>` + rows.slice(0, 20).map((r) => `${fmt.esc(r.game_id || "—")} · ${fmt.esc(r.drawn_at || "date inconnue")} · ${r.numbers.join("-")}${r.total ? " (somme " + r.total + ")" : ""}`).join("<br>") + (rows.length > 20 ? "<br>…" : "")
+      : "Aucune suite de 7 numéros (1 à 42) détectée dans ce texte.";
+    act("p-preview", async () => { document.getElementById("p-res").innerHTML = show(LocalEngine.parsePasted(document.getElementById("p-text").value)); });
+    act("p-send", async () => {
+      const r = await API.send("POST", "/api/import/paste", document.getElementById("p-text").value, "text/plain");
+      document.getElementById("p-res").innerHTML = `${r.data.inserted} ajouté(s), ${r.data.duplicates} doublon(s), ${r.data.invalid} rejeté(s)` +
+        (r.data.errors.length ? ` — ${fmt.esc(r.data.errors[0].error)}` : "");
+      if (r.data.inserted) document.getElementById("p-text").value = "";
+    });
+  },
+
+  async _adminStatic(view) {
+    const [st, rules, logs] = await Promise.all([API.get("/api/status"), API.get("/api/rules"), API.get("/api/admin/logs")]);
+    view.innerHTML = `<h1>Administration</h1>
+      <p class="subtitle">Version en ligne : les données restent dans ce navigateur (${st.draws.total} tirage(s)). Pensez à exporter une sauvegarde.</p>
+      <div class="grid two">
+        <div class="card"><h2>Ajouter des résultats</h2>
+          <h2>Import CSV</h2>
+          <p class="muted">En-têtes : <code>game_id;drawn_at;n1;…;n7</code> ou <code>game_id;drawn_at;numbers</code></p>
+          <div class="form-row"><input type="file" id="a-file" accept=".csv,text/csv"><button id="a-import">Importer</button></div>
+          ${`
+            <h2 style="margin-top:16px">Coller des résultats</h2>
+            <p class="muted" style="white-space:normal">Ouvrez la page Résultats de MelBet (TV-Games → 7Bet), sélectionnez le tableau, copiez (Ctrl+C) et collez ici. Les suites de 7 numéros, les dates et les n° de partie sont détectés automatiquement.</p>
+            <textarea id="p-text" placeholder="Collez ici le texte copié depuis la page de résultats…" style="min-height:110px"></textarea>
+            <div class="form-row" style="margin-top:8px"><button id="p-preview">Prévisualiser</button><button class="primary" id="p-send">Importer</button></div>
+            <div id="p-res" class="muted" style="white-space:normal"></div>`}
+          <h2 style="margin-top:16px">Saisie manuelle</h2>
+          <div class="form-row"><input id="m-id" placeholder="ID partie (facultatif)" size="16"><input id="m-nums" placeholder="3 12 18 25 30 33 41" size="24">
+            <input id="m-date" type="datetime-local"><button id="m-add">Ajouter</button></div>
+          <p id="a-res" class="muted"></p></div>
+        <div class="card"><h2>Données de ce navigateur</h2>
+          <div class="form-row"><label>Simuler</label><input id="s-n" type="number" value="300" min="1" max="5000" style="width:90px"><button id="s-go">Générer des tirages simulés</button></div>
+          <div class="form-row"><button id="b-exp">Exporter une sauvegarde (.json)</button><input type="file" id="b-file" accept=".json" hidden><button id="b-imp">Restaurer une sauvegarde</button></div>
+          <div class="form-row"><button id="h-csv">Exporter les tirages (.csv)</button></div>
+          <div class="form-row"><button class="danger" id="d-sim">Purger la simulation</button><button class="danger" id="d-all">Tout effacer</button></div>
+          <h2 style="margin-top:16px">Collecte automatique MelBet</h2>
+          <p class="muted" style="white-space:normal">Impossible depuis une page GitHub : un site statique ne peut ni tourner en continu ni interroger MelBet (navigateur bloqué par la politique CORS, et aucune API publique). La collecte automatique se fait avec la version serveur (install_windows.bat ou VPS) dès qu'un accès officiel est obtenu — voir docs/DEMANDE_ACCES_TVBET_MELBET.md.</p></div>
+      </div>
+      <div class="card"><h2>Règles du jeu (couleurs, seuils)</h2>
+        <textarea id="a-rules" style="min-height:240px">${fmt.esc(JSON.stringify(rules, null, 2))}</textarea>
+        <div class="form-row"><button class="primary" id="a-rules-save">Enregistrer les règles</button></div></div>
+      <div class="card table-wrap"><h2>Journal</h2><table><tbody>${logs.items.slice(0, 50).map((l) => `<tr><td>${fmt.date(l.created_at)}</td><td>${fmt.esc(l.component)}</td><td style="white-space:normal">${fmt.esc(l.message)}</td></tr>`).join("") || `<tr><td class="muted">Vide</td></tr>`}</tbody></table></div>`;
+    const res = (t) => (document.getElementById("a-res").textContent = t);
+    const act = (id, fn) => (document.getElementById(id).onclick = async () => { try { await fn(); } catch (e) { App.toast(e.message); } });
+    Pages._bindPaste(act);
+    act("a-import", async () => { const f = document.getElementById("a-file").files[0]; if (!f) return res("Choisissez un fichier");
+      const r = await API.send("POST", "/api/import/csv", await f.text(), "text/csv"); res(`${r.data.rows} lignes : ${r.data.inserted} ajoutées, ${r.data.duplicates} doublons, ${r.data.invalid} rejetées`); });
+    act("m-add", async () => { const dt = document.getElementById("m-date").value;
+      const r = await API.send("POST", "/api/draws", { game_id: document.getElementById("m-id").value || null, numbers: document.getElementById("m-nums").value, drawn_at: dt ? new Date(dt).toISOString() : null });
+      res(r.data.status === "inserted" ? `Ajouté : somme ${r.data.draw.total}` : r.data.status === "duplicate" ? "Déjà enregistré" : "Refusé : " + r.data.error); });
+    act("s-go", async () => { await API.send("POST", "/api/admin/simulate", { count: +document.getElementById("s-n").value }); App.route(); });
+    act("b-exp", async () => API.download(`sept-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await API.get("/api/admin/backup")), "application/json"));
+    act("b-imp", async () => document.getElementById("b-file").click());
+    document.getElementById("b-file").onchange = async (e) => { try { const r = await API.send("POST", "/api/admin/restore", JSON.parse(await e.target.files[0].text())); App.toast(`${r.data.draws} tirages restaurés`); App.route(); } catch (err) { App.toast(err.message); } };
+    act("h-csv", async () => API.download("sept-intelligence-tirages.csv", LocalEngine.exportCSV()));
+    act("d-sim", async () => { if (confirm("Supprimer les tirages simulés ?")) { await API.send("DELETE", "/api/admin/draws?source=simulation"); App.route(); } });
+    act("d-all", async () => { if (confirm("Effacer TOUTES les données de ce navigateur ?")) { await API.send("DELETE", "/api/admin/draws?source=tout"); App.route(); } });
+    act("a-rules-save", async () => { await API.send("PUT", "/api/admin/rules", JSON.parse(document.getElementById("a-rules").value)); App.toast("Règles enregistrées"); });
   },
 };

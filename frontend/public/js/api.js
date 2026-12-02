@@ -4,12 +4,14 @@ const API = {
   setToken(t) { if (t) sessionStorage.setItem("sept_admin_token", t); else sessionStorage.removeItem("sept_admin_token"); },
 
   async get(path) {
+    if (window.SEPT_STATIC) return API._local("GET", path);
     const r = await fetch(path, { headers: { "X-Admin-Token": API.token() } });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
     return data;
   },
   async send(method, path, body, contentType = "application/json") {
+    if (window.SEPT_STATIC) return API._localSend(method, path, body);
     const r = await fetch(path, {
       method,
       headers: { "Content-Type": contentType, "X-Admin-Token": API.token() },
@@ -20,7 +22,20 @@ const API = {
     return { status: r.status, data };
   },
 
+  _local(method, path, body) {
+    const r = LocalEngine.handle(method, path, body);
+    if (r.status >= 400 && r.status !== 409 && r.status !== 422) throw new Error(r.data.error || `Erreur ${r.status}`);
+    return method === "GET" ? r.data : r;
+  },
+  async _localSend(method, path, body) { return API._local(method, path, body); },
+  download(filename, text, type = "text/csv;charset=utf-8") {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type })); a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  },
+
   connectWS(onMessage, onState) {
+    if (window.SEPT_STATIC) { onState(true); return; }
     const proto = location.protocol === "https:" ? "wss" : "ws";
     let ws, retry = 1000, pingTimer;
     const open = () => {

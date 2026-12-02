@@ -345,3 +345,14 @@ def test_collector_not_configured_status(db):
 
     st = asyncio.run(run())
     assert st["status"] == "non_configuré" and "pas d'accès" in st["last_error"]
+
+
+def test_parse_pasted_results(db):
+    txt = ("7Bet  Partie 123456789  02.12.2026 13:05\n3 12 18 25 30 33 41  Somme 162\n"
+           "Partie 123456790 02.12.2026 13:10\n5\n9\n13\n22\n30\n37\n41\nCote 1.85 ; 14:20 ; 1 2 3")
+    rows = ingest.parse_pasted(txt)
+    assert [r["numbers"] for r in rows] == [[3, 12, 18, 25, 30, 33, 41], [5, 9, 13, 22, 30, 37, 41]]
+    assert rows[0]["game_id"] == "123456789" and rows[0]["total"] == 162 and rows[1]["drawn_at"] == "02.12.2026 13:10"
+    rep = ingest.import_pasted(db, RULES, txt)
+    assert rep["inserted"] == 2
+    assert ingest.import_pasted(db, RULES, txt)["duplicates"] == 2

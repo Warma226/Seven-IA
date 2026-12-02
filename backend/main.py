@@ -121,9 +121,10 @@ async def health(request: Request):
 
 
 async def status(request: Request):
-    last = S.db.last_draw()
     counts = S.db.count_draws()
     real = S.db.all_draws(REAL_SOURCES)
+    # le dernier tirage affiché suit la même règle que les analyses : réel en priorité
+    last = real[-1] if real else S.db.last_draw()
     return ok({
         "version": VERSION,
         "collector": S.collector.public_state(),
@@ -282,6 +283,20 @@ async def import_csv(request: Request):
         text = body.decode("latin-1")
     report = ingest.import_csv(S.db, S.rules, text)
     S.db.log("INFO", "import", f"Import CSV : {report['inserted']} ajoutés, {report['duplicates']} doublons, "
+                               f"{report['invalid']} rejetés")
+    await S.hub.broadcast({"type": "refresh"})
+    return ok(report)
+
+
+async def import_paste(request: Request):
+    """Texte copié depuis une page de résultats : les tirages y sont détectés automatiquement."""
+    if (e := require_admin(request)):
+        return e
+    body = await request.body()
+    if len(body) > 2 * 1024 * 1024:
+        return err("Texte trop volumineux (2 Mo max)", 413)
+    report = ingest.import_pasted(S.db, S.rules, body.decode("utf-8", errors="replace"))
+    S.db.log("INFO", "import", f"Collage : {report['inserted']} ajoutés, {report['duplicates']} doublons, "
                                f"{report['invalid']} rejetés")
     await S.hub.broadcast({"type": "refresh"})
     return ok(report)
@@ -480,6 +495,7 @@ ROUTES = [
     ("/api/draws", manual_draw, ["POST"]),
     ("/api/draws/export.csv", export_draws, ["GET"]),
     ("/api/import/csv", import_csv, ["POST"]),
+    ("/api/import/paste", import_paste, ["POST"]),
     ("/api/analysis/sums", analysis_sums, ["GET"]),
     ("/api/analysis/thresholds", analysis_thresholds, ["GET"]),
     ("/api/analysis/numbers", analysis_numbers, ["GET"]),

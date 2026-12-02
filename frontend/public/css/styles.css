@@ -224,3 +224,4 @@ details summary { cursor: pointer; color: var(--muted); margin: 8px 0; }
   .stats-row .stat .v { font-size: 21px; }
   .stats-row .stat .l { font-size: 12px; }
 }
+.static-banner { background: linear-gradient(90deg, #f1efff, #fdeef4); color: #4b3fc0; border-color: #dcd6fb; }
