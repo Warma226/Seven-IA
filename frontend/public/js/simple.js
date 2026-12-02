@@ -16,12 +16,41 @@ Pages.tirer = {
         <div class="hero-icon"><span class="ball">7</span></div>
         <p class="hero-title" style="margin-top:14px">Prochaine somme</p>
         <p class="hero-sub">Calcul exact sur les 26 978 328 combinaisons + test de toutes les méthodes sur vos tirages précédents.</p>
+        <div class="next-draw" id="next"></div>
         <button class="primary big-btn" id="go">Calculer et tirer</button>
         <div id="out"></div>
       </div>
       <p class="muted" style="text-align:center"><a href="#/accueil">Analyses détaillées</a> · <a href="#/admin">Ajouter des résultats</a></p>
     </div>`;
     document.getElementById("go").onclick = () => Pages.tirer.run();
+    Pages.tirer.startClock();
+  },
+
+  INTERVAL: 180, // un tirage toutes les 3 minutes (tvbet.tv)
+
+  /* Heure des prochains tirages : calée sur le dernier tirage connu, sinon sur la grille des 3 minutes. */
+  async schedule() {
+    let anchor = null, exact = false;
+    try { const st = await API.get("/api/status"); if (st.last_draw) { anchor = new Date(st.last_draw.drawn_at).getTime(); exact = st.last_draw.source !== "simulation"; } } catch (e) {}
+    const step = this.INTERVAL * 1000, now = Date.now();
+    if (!anchor) anchor = Math.floor(now / step) * step;
+    const k = Math.floor((now - anchor) / step) + 1;
+    return { next: anchor + k * step, step, exact };
+  },
+
+  async startClock() {
+    clearInterval(this._clock);
+    this._sched = await this.schedule();
+    const el = document.getElementById("next");
+    const hm = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    const tick = () => {
+      if (!document.body.contains(el)) return clearInterval(this._clock);
+      const sc = this._sched; while (sc.next <= Date.now()) sc.next += sc.step;
+      const left = Math.max(0, Math.round((sc.next - Date.now()) / 1000));
+      el.innerHTML = `<div class="nd-time">Prochain tirage à <b>${hm(sc.next)}</b> <span class="nd-cd">dans ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}</span></div>
+        <div class="muted nd-note">${sc.exact ? "Horaire calé sur le dernier tirage enregistré" : "Horaire approximatif (un tirage toutes les 3 min) — ajoutez des résultats réels pour le caler"}</div>`;
+    };
+    tick(); this._clock = setInterval(tick, 1000);
   },
 
   quantiles(dist) {
@@ -73,6 +102,9 @@ Pages.tirer = {
     const rnd = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
     for (let i = 0; i < 7; i++) draw.push(pool.splice(rnd(pool.length), 1)[0]);
 
+    const sc = this._sched || (await this.schedule());
+    const hm = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    const upcoming = Array.from({ length: 10 }, (_, i) => sc.next + i * sc.step);
     out.innerHTML = `
       <div class="simple-result">
         <div class="hero-number" style="margin:18px 0 6px">${fmt.num(mean, 1)}</div>
@@ -85,6 +117,15 @@ Pages.tirer = {
         <p class="hero-meta">Tirage au hasard : somme ${draw.reduce((a, b) => a + b, 0)}. Aucune combinaison n'a plus de chances qu'une autre.</p>
       </div>
       <div class="stats-inner" style="margin-top:18px;text-align:left">
+        <h2 style="text-align:center">Sommes attendues aux prochaines heures de tirage</h2>
+        <div class="form-row" style="justify-content:center"><label>Choisir une heure</label><input type="time" id="at" step="60"><button id="at-go">Voir</button></div>
+        <div id="at-res" class="muted" style="text-align:center;white-space:normal;margin-bottom:8px"></div>
+        <div class="table-wrap"><table><thead><tr><th>Heure</th><th class="num">Somme attendue</th><th class="num">50 % de chances</th><th class="num">Plus / moins de 150,5</th></tr></thead><tbody>
+          ${upcoming.map((t) => `<tr><td><b>${hm(t)}</b></td><td class="num">${fmt.num(mean, 1)}</td><td class="num">${q.q25} – ${q.q75}</td><td class="num">50 % / 50 %</td></tr>`).join("")}
+        </tbody></table></div>
+        <p class="muted" style="white-space:normal;margin:10px 0 0">La valeur est la même à chaque heure : chaque tirage est indépendant, l'heure et les résultats précédents ne changent pas les probabilités.</p>
+      </div>
+      <div class="stats-inner" style="margin-top:18px;text-align:left">
         <h2 style="text-align:center">Méthodes testées sur vos ${hist.length} tirages précédents</h2>
         ${bt ? `<div class="table-wrap"><table><thead><tr><th>Méthode</th><th class="num">Erreur moyenne</th><th class="num">À ±10 près</th><th class="num">Bon côté de 150,5</th></tr></thead><tbody>
           ${bt.map((r, i) => `<tr${i === 0 ? ' style="font-weight:700"' : ""}><td>${i === 0 ? "🏆 " : ""}${r.name}</td><td class="num">${fmt.num(r.mae, 1)}</td><td class="num">${fmt.pct(r.within10, 0)}</td><td class="num">${fmt.pct(r.side, 0)}</td></tr>`).join("")}
@@ -92,6 +133,13 @@ Pages.tirer = {
           <p class="muted" style="white-space:normal;margin:10px 0 0">Chaque méthode a prédit chaque tirage en n'utilisant que les tirages d'avant (${bt[0].n} prédictions). Aucune ne dépasse nettement 50 % sur « le bon côté de 150,5 » : c'est la preuve que les résultats précédents n'annoncent pas la somme suivante. L'estimation affichée plus haut est donc la meilleure possible.</p>`
         : `<p class="muted" style="text-align:center;white-space:normal">Ajoutez au moins 40 tirages (Administration → coller ou capturer les résultats) pour tester les méthodes sur vos données.</p>`}
       </div>`;
+    document.getElementById("at-go").onclick = () => {
+      const v = document.getElementById("at").value; if (!v) return;
+      const [h, m] = v.split(":").map(Number), target = new Date(); target.setHours(h, m, 0, 0);
+      if (target.getTime() < Date.now() - 60000) target.setDate(target.getDate() + 1);
+      const k = Math.max(0, Math.round((target.getTime() - sc.next) / sc.step)), t = sc.next + k * sc.step;
+      document.getElementById("at-res").innerHTML = `Tirage le plus proche : <b>${hm(t)}</b>${new Date(t).toDateString() !== new Date().toDateString() ? " (demain)" : ""} — somme attendue <b>${fmt.num(mean, 1)}</b>, 50 % de chances entre <b>${q.q25} et ${q.q75}</b>, 95 % entre ${q.q025} et ${q.q975}.`;
+    };
     requestAnimationFrame(() => document.querySelectorAll("#balls .nball").forEach((b) => { b.style.opacity = 1; b.style.transform = "none"; }));
     btn.disabled = false; btn.textContent = "Recalculer et tirer";
   },

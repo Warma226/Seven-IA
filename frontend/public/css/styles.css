@@ -237,3 +237,8 @@ body.simple-mode main { margin-left: 0; }
 }
 .big-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 20px 36px -12px rgba(238, 122, 67, .85); }
 @media (max-width: 900px) { .big-btn { font-size: 18px; padding: 16px 30px; width: 100%; } }
+
+.next-draw { margin: 4px 0 18px; }
+.nd-time { font-size: 18px; }
+.nd-cd { display: inline-block; margin-left: 8px; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: #b2501f; font-weight: 700; font-variant-numeric: tabular-nums; }
+.nd-note { font-size: 12px; margin-top: 4px; }
