@@ -9,7 +9,7 @@ const Charts = (() => {
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.font = "11px Segoe UI, Arial";
+    ctx.font = "11px Inter, Segoe UI, Arial"; ctx.lineJoin = "round"; ctx.lineCap = "round";
     return { ctx, w, h };
   }
 
@@ -19,7 +19,7 @@ const Charts = (() => {
     for (let i = 0; i <= ticks; i++) {
       const v = yMin + (yMax - yMin) * (i / ticks);
       const y = h - pad.b - (h - pad.t - pad.b) * (i / ticks);
-      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      ctx.setLineDash(i ? [3, 4] : []); ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke(); ctx.setLineDash([]);
       ctx.textAlign = "right"; ctx.fillText(yFmt(v), pad.l - 6, y + 4);
     }
   }
@@ -61,7 +61,9 @@ const Charts = (() => {
         if (v === null || v === undefined) return;
         const x = pad.l + i * gw + gw * 0.1 + j * bw;
         const bh = (h - pad.t - pad.b) * (v / yMax);
-        ctx.fillStyle = colors[j]; ctx.fillRect(x, h - pad.b - bh, bw - 1, bh);
+        ctx.fillStyle = colors[j]; ctx.beginPath();
+        if (ctx.roundRect && bh > 2) ctx.roundRect(x, h - pad.b - bh, bw - 2, bh, [Math.min(4, bw / 2), Math.min(4, bw / 2), 0, 0]); else ctx.rect(x, h - pad.b - bh, bw - 2, bh);
+        ctx.fill();
       });
       const every = Math.ceil(groups.length / 14);
       if (i % every === 0) { ctx.fillStyle = css("--muted"); ctx.textAlign = "center"; ctx.fillText(g.label, pad.l + i * gw + gw / 2, h - pad.b + 14); }

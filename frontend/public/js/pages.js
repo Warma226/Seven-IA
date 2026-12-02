@@ -1,5 +1,5 @@
 /* Pages du tableau de bord. Chaque page : { toolbar: bool, render(view, ctx) } */
-const COL_OBS = "#f5b301", COL_THEO = "#2fa7ff";
+const COL_OBS = "#ee7a43", COL_THEO = "#6a5ae0";
 
 const legend = () => `<div class="legend"><span><i style="background:${COL_OBS}"></i>Observé</span><span><i style="background:${COL_THEO}"></i>Théorique</span></div>`;
 const disclaimer = (t) => `<p class="disclaimer">${fmt.esc(t || "Fréquences observées sur l'historique. Chaque tirage est indépendant : ces chiffres ne prédisent pas le prochain tirage.")}</p>`;
@@ -11,38 +11,62 @@ const Pages = {
   accueil: {
     toolbar: false,
     async render(view) {
-      const [st, sums] = await Promise.all([API.get("/api/status"), API.get("/api/analysis/sums?window=50")]);
-      const c = st.collector, last = st.last_draw;
-      const statusLabel = { "connecté": "Connecté", "reconnexion": "Reconnexion…", "non_configuré": "Non configuré",
-        "accès_refusé": "Accès refusé", "arrêté": "Arrêté" }[c.status] || c.status;
-      view.innerHTML = `
-        <h1>Tableau de bord</h1>
-        <p class="subtitle">Source active : <b>${fmt.esc(c.connector.name)}</b> ${c.connector.source === "simulation" ? tag("simulation") : ""}</p>
-        <div class="grid kpis">
-          <div class="card kpi"><div class="label">État de la connexion</div><div class="value">${statusLabel}</div>
-            <div class="hint">${c.last_error ? fmt.esc(c.last_error).slice(0, 140) : "Dernière interrogation " + fmt.ago(c.last_poll_at)}</div></div>
-          <div class="card kpi"><div class="label">Dernière réception</div><div class="value">${fmt.ago(c.last_draw_received_at)}</div>
-            <div class="hint">${fmt.date(c.last_draw_received_at)}</div></div>
-          <div class="card kpi"><div class="label">Tirages enregistrés</div><div class="value">${fmt.num(st.draws.total, 0)}</div>
-            <div class="hint">${Object.entries(st.draws.by_source).map(([k, v]) => `${SOURCE_LABEL[k] || k} : ${v}`).join(" · ") || "—"}</div></div>
-          <div class="card kpi"><div class="label">Moyenne historique (réel)</div><div class="value">${fmt.num(st.historical_mean_real, 2)}</div>
-            <div class="hint">Théorique : ${fmt.num(st.theoretical_mean, 1)}</div></div>
+      const [st, sums, al] = await Promise.all([API.get("/api/status"), API.get("/api/analysis/sums?window=50"),
+        API.get("/api/alerts?open=1&limit=99").catch(() => ({ items: [] }))]);
+      const c = st.collector, last = st.last_draw, theo = sums.theoretical.mean;
+      const statusLabel = { "connecté": "Source connectée", "reconnexion": "Reconnexion en cours", "non_configuré": "Source non configurée",
+        "accès_refusé": "Accès refusé par la source", "arrêté": "Collecteur arrêté" }[c.status] || c.status;
+      const ord = (i) => (i === 0 ? "1re" : `${i + 1}e`);
+      const delta = last ? last.total - theo : null;
+      const deltaTxt = delta === null ? "" : delta === 0 ? "Exactement la moyenne théorique"
+        : `${delta > 0 ? "+" : "−"}${fmt.num(Math.abs(delta), 1)} par rapport à la moyenne théorique (${fmt.num(theo, 1)})`;
+      const nAl = al.items.length;
+      view.innerHTML = `<div class="home">
+        <div class="card hero" id="last-draw-card">
+          <div class="hero-icon"><span class="ball">7</span></div>
+          ${last ? `
+            <div class="hero-number">${last.total}</div>
+            <p class="hero-title">Somme du dernier tirage</p>
+            <p class="hero-sub">${deltaTxt}</p>
+            <div class="hero-balls">${last.numbers.map((n, i) => `<div class="slot"><span>${ord(i)}</span><div class="nball">${n}</div></div>`).join("")}</div>
+            <div class="hero-meta">Partie ${fmt.esc(last.game_id)} · ${fmt.date(last.drawn_at)} · ${last.even_count} pair(s) / ${7 - last.even_count} impair(s) ${tag(last.source)}</div>`
+          : `<div class="hero-number">—</div><p class="hero-title">Aucun tirage pour l'instant</p>
+            <p class="hero-sub">Configurez une source, importez un CSV ou activez la simulation dans <a href="#/admin">Administration</a>.</p>`}
         </div>
-        <div class="grid two">
-          <div class="card" id="last-draw-card">
-            <h2>Dernier tirage</h2>
-            ${last ? `${balls(last.numbers)}
-              <p>Somme : <b style="font-size:22px">${last.total}</b> &nbsp; Pairs : ${last.even_count} / Impairs : ${7 - last.even_count}</p>
-              <p class="muted">Partie ${fmt.esc(last.game_id)} — ${fmt.date(last.drawn_at)} ${tag(last.source)}</p>` : `<p class="muted">Aucun tirage enregistré. Configurez une source dans Administration, importez un CSV ou activez la simulation.</p>`}
+
+        <div class="stats-shell">
+          <h2>Statistiques</h2>
+          <div class="stats-inner">
+            <div class="stats-row">
+              <div class="stat"><div class="l">Tirages</div><div class="v">${fmt.num(st.draws.total, 0)}</div><div class="s">enregistrés</div></div>
+              <div class="stat"><div class="l">Moyenne</div><div class="v">${fmt.num(sums.mean, 1)}</div><div class="s">50 derniers</div></div>
+              <div class="stat"><div class="l">Écart-type</div><div class="v">${fmt.num(sums.std, 1)}</div><div class="s">théo. ${fmt.num(sums.theoretical.std, 1)}</div></div>
+              <div class="stat"><div class="l">Réception</div><div class="v" style="font-size:18px;margin-top:12px">${fmt.ago(c.last_draw_received_at)}</div><div class="s">dernier tirage reçu</div></div>
+            </div>
+            <div style="text-align:center">
+              ${nAl ? `<a class="pill" href="#/alertes"><span class="spark">✦</span>${nAl} alerte${nAl > 1 ? "s" : ""} à consulter</a>`
+                    : `<a class="pill" href="#/sommes"><span class="spark">✦</span>Voir les probabilités exactes</a>`}
+            </div>
           </div>
-          <div class="card"><h2>Sommes — 50 derniers tirages</h2><canvas class="chart" id="home-chart"></canvas>
-            <div class="legend"><span><i style="background:${COL_OBS}"></i>Somme</span><span><i style="background:${COL_THEO}"></i>Moyenne théorique 150,5</span></div></div>
         </div>
-        <p class="muted">Dernière actualisation de la page : ${new Date().toLocaleTimeString("fr-FR")}</p>`;
+
+        <div class="card">
+          <h2>Sommes — 50 derniers tirages</h2><canvas class="chart" id="home-chart"></canvas>
+          <div class="legend"><span><i style="background:${COL_OBS}"></i>Somme</span><span><i style="background:${COL_THEO}"></i>Moyenne théorique ${fmt.num(theo, 1)}</span></div>
+        </div>
+
+        <div class="card">
+          <h2>Source de données</h2>
+          <p style="margin:0 0 6px"><b>${statusLabel}</b> — ${fmt.esc(c.connector.name)} ${c.connector.source === "simulation" ? tag("simulation") : ""}</p>
+          <p class="muted" style="margin:0;white-space:normal">${c.last_error ? fmt.esc(c.last_error) : "Dernière interrogation " + fmt.ago(c.last_poll_at)}</p>
+          <p class="muted" style="margin:8px 0 0">${Object.entries(st.draws.by_source).map(([k, v]) => `${SOURCE_LABEL[k] || k} : ${v}`).join(" · ") || ""}
+            ${st.historical_mean_real !== null ? ` · moyenne réelle ${fmt.num(st.historical_mean_real, 2)}` : ""}</p>
+        </div>
+      </div>`;
       const vals = sums.series.map((s) => s.total);
       Charts.line(document.getElementById("home-chart"), [
         { values: vals, color: COL_OBS, points: true },
-        { values: vals.map(() => sums.theoretical.mean), color: COL_THEO, dashed: true, width: 1.5 },
+        { values: vals.map(() => theo), color: COL_THEO, dashed: true, width: 1.5 },
       ], { yMin: 28, yMax: 273 });
     },
   },
@@ -106,7 +130,7 @@ const Pages = {
         <div class="card"><h2>Grille 1–42 (couleur = fréquence relative)</h2><div class="num-grid">
           ${d.numbers.map((n) => {
             const a = n.frequency === null ? 0 : n.frequency / maxF;
-            return `<div class="num-cell" data-n="${n.number}" style="background:rgba(245,179,1,${(a * 0.55).toFixed(2)})">
+            return `<div class="num-cell" data-n="${n.number}" style="background:rgba(238,122,67,${(a * 0.42).toFixed(2)})">
               <div class="n">${n.number}</div><div class="f">${fmt.pct(n.frequency)}</div><div class="f">écart ${n.draws_since_last ?? "—"}</div></div>`;
           }).join("")}</div>
           <p class="muted">Probabilité théorique qu'un numéro sorte : ${fmt.pct(d.numbers[0].theoretical_probability, 2)} (7/42) à chaque tirage, quel que soit son historique.</p></div>
