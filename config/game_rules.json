@@ -1,0 +1,17 @@
+{
+  "_commentaire": "Règles du jeu 7Bet (TVBET). 7 boules tirées parmi 42, sans remise. La répartition des couleurs DOIT être recopiée depuis la page 'Règles' du jeu sur MelBet / TVBET avant d'activer l'analyse des couleurs. Tant que 'colors' est vide, les pages Couleurs affichent 'non configuré' au lieu d'inventer des règles.",
+  "game_name": "7Bet",
+  "provider": "TVBET",
+  "total_balls": 42,
+  "drawn_balls": 7,
+  "colors": {},
+  "colors_verified": false,
+  "sum_thresholds": {
+    "under": [50.5, 75.5, 100.5, 125.5, 150.5, 175.5],
+    "over": [125.5, 150.5, 175.5, 200.5, 225.5, 250.5]
+  },
+  "color_sum_thresholds": [20.5, 30.5, 40.5, 50.5, 60.5, 70.5, 80.5],
+  "sum_histogram_bin_width": 10,
+  "analysis_windows": [20, 50, 100, 500, 1000, 0],
+  "expected_draw_interval_seconds": 300
+}

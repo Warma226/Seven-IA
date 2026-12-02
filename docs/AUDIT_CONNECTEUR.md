@@ -1,0 +1,55 @@
+# Audit technique — accès aux données 7Bet (MelBet / TVBET)
+
+*Phase 1 du cahier des charges. État au 2 décembre 2026.*
+
+## 1. Ce qu'est 7Bet
+
+- Jeu de loterie en direct produit par **TVBET**, un studio B2B qui fournit ses jeux télévisés aux bookmakers (dont MelBet) par intégration API.
+- Un tirage : **7 boules parmi 42**, sans remise. Des parties sont organisées en continu (intervalle à confirmer sur l'interface ; il est réglable dans `expected_draw_interval_seconds`).
+- MelBet affiche le jeu dans une fenêtre fournie par TVBET (vidéo et prise de paris). Les résultats et les cotes viennent donc de l'infrastructure de TVBET, pas de MelBet.
+
+**Non vérifié, à confirmer sur la page « Règles » du jeu :**
+
+- la répartition exacte des **couleurs** (nombre de couleurs, numéros associés à chacune) ;
+- la liste complète des marchés et leurs règles de règlement (par exemple le traitement d'une partie annulée).
+
+Le logiciel n'invente pas ces informations : l'analyse des couleurs reste désactivée tant que la répartition n'a pas été recopiée (voir `CONFIGURATION.md`).
+
+## 2. Sources possibles, par ordre de préférence
+
+| # | Source | Statut | Ce qui manque |
+|---|--------|--------|---------------|
+| 1 | **API partenaire TVBET** (résultats, éventuellement cotes) | Elle existe pour les opérateurs, mais sa documentation n'est pas publique | Un accord avec TVBET (ou par un agrégateur) et une clé API |
+| 2 | **API / flux officiel MelBet** | Aucune API publique de résultats connue pour les jeux TV | Un accès partenaire ou affilié, à demander à MelBet |
+| 3 | **Page de résultats publique** (historique publié par l'opérateur ou TVBET) | À vérifier : certains opérateurs publient l'historique des parties | L'autorisation explicite de collecte (CGU, robots.txt), sinon une autorisation écrite |
+| 4 | **Reconnaissance visuelle de la vidéo** | Possible en théorie | L'autorisation d'exploiter le flux vidéo. C'est fragile (changements d'habillage, qualité) et lourd (OCR/vision en continu). Non implémentée |
+| — | **Saisie manuelle / import CSV** | **Opérationnel dès maintenant** | — |
+
+## 3. Obstacles identifiés
+
+1. **Pas d'API publique.** Ni MelBet ni TVBET ne publient de documentation ouverte. Toute URL que l'on « trouverait » en inspectant le site serait un endpoint interne non documenté.
+2. **Endpoints internes du site.** On peut observer, dans les outils de développement du navigateur, les requêtes que le cadre TVBET envoie. Les exploiter sans accord, c'est :
+   - en général interdit par les CGU de l'opérateur (risque de fermeture du compte, de saisie des gains) ;
+   - instable : les adresses, jetons et formats changent sans préavis ;
+   - souvent protégé (jetons de session courts, signatures, anti-bot, géoblocage). Le cahier des charges exclut à juste titre tout contournement.
+3. **Cookies et compte personnel.** Les réutiliser exposerait le compte de l'utilisateur. Le projet ne les enregistre jamais.
+4. **Géoblocage.** MelBet n'est pas accessible ou pas autorisé dans tous les pays. Un VPS hébergé ailleurs peut se voir refuser l'accès : cela se vérifie au moment de l'accord.
+5. **Couleurs et marchés.** Ils doivent provenir des règles officielles. Sans elles, les probabilités par couleur seraient fausses.
+
+## 4. Ce qui est livré pour lever ces obstacles
+
+- `backend/connectors/json_feed.py` : un connecteur HTTP générique et **configurable sans code**. Il prend l'URL, les en-têtes (secrets lus dans `.env`), le chemin vers la liste des parties et la correspondance des champs (identifiant, date, numéros, somme, statut, cotes). Dès que la documentation d'un flux autorisé est reçue, on remplit `config/connector.json` et la collecte en direct démarre, sans développement supplémentaire. Le cas le plus courant (un flux JSON interrogé périodiquement) est ainsi couvert.
+- `backend/connectors/tvbet/partner.py` et `backend/connectors/melbet/official.py` : des points d'entrée qui refusent de démarrer sans accès officiel et qui expliquent pourquoi.
+- Le garde-fou `authorization_confirmed` : le connecteur reste inactif tant que l'administrateur n'a pas attesté que l'accès est autorisé.
+- Le collecteur gère l'interrogation périodique, la validation, le dédoublonnage, la reconnexion avec backoff exponentiel, l'alerte « flux interrompu » ou « flux muet » et l'horodatage de la dernière réception. Un code 401, 403 ou 429 est traité comme un refus : le collecteur ralentit et ne force pas.
+- En attendant le direct : l'import CSV, la saisie manuelle et une **simulation** clairement étiquetée pour tester toute la chaîne.
+
+## 5. Si la source fournie est un WebSocket ou un push
+
+Le connecteur JSON couvre l'interrogation périodique. Si TVBET fournit un flux WebSocket ou des webhooks, il faut ajouter une classe dérivée de `BaseConnector` (environ 80 lignes) une fois la documentation en main. Le collecteur, la base et le tableau de bord n'ont pas à changer.
+
+## 6. Recommandation
+
+1. Envoyer les demandes d'accès décrites dans `DEMANDE_ACCES_TVBET_MELBET.md`, en priorité à TVBET, qui est la source primaire.
+2. En parallèle, alimenter l'historique par import CSV ou saisie, afin que les analyses aient des données réelles dès le départ.
+3. Recopier la répartition des couleurs depuis les règles officielles.

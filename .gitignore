@@ -1,0 +1,11 @@
+.env
+config/connector.json
+data/*.db
+data/*.db-*
+data/backups/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log

@@ -1,0 +1,10 @@
+# Serveur web
+fastapi>=0.110
+uvicorn[standard]>=0.29
+starlette>=0.37
+# Connecteur HTTP (flux autorisé)
+requests>=2.31
+# Tests
+pytest>=8.0
+# PostgreSQL (production) : décommentez si DATABASE_URL pointe vers PostgreSQL
+# psycopg[binary]>=3.1

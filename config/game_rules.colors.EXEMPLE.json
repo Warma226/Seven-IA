@@ -1,0 +1,11 @@
+{
+  "_commentaire": "EXEMPLE FICTIF uniquement pour montrer le format. Ce n'est PAS la répartition réelle de 7Bet. Recopiez la vraie répartition depuis les règles officielles du jeu, puis placez la clé 'colors' dans config/game_rules.json et passez 'colors_verified' à true.",
+  "colors": {
+    "jaune":  [1, 2, 3, 4, 5, 6, 7],
+    "orange": [8, 9, 10, 11, 12, 13, 14],
+    "rouge":  [15, 16, 17, 18, 19, 20, 21],
+    "violet": [22, 23, 24, 25, 26, 27, 28],
+    "bleu":   [29, 30, 31, 32, 33, 34, 35],
+    "vert":   [36, 37, 38, 39, 40, 41, 42]
+  }
+}

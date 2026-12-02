@@ -1,0 +1,55 @@
+{
+  "_commentaire": "Copiez ce fichier en config/connector.json puis choisissez 'type' : none | simulation | json_feed | tvbet_partner | melbet_official. Les secrets s'écrivent 'env:NOM_VARIABLE' et se définissent dans le fichier .env. Aucune URL ci-dessous n'est réelle : remplacez-les par celles de la documentation officielle reçue.",
+  "type": "none",
+
+  "simulation": {
+    "poll_interval_seconds": 15,
+    "seed": null
+  },
+
+  "tvbet_partner": {
+    "authorization_confirmed": false,
+    "url": "env:TVBET_RESULTS_URL",
+    "method": "GET",
+    "headers": { "Authorization": "env:TVBET_API_KEY" },
+    "params": { "game": "env:TVBET_7BET_GAME_ID" },
+    "poll_interval_seconds": 10,
+    "timeout_seconds": 10,
+    "items_path": "A_REMPLIR_SELON_DOC",
+    "fields": {
+      "game_id": "A_REMPLIR",
+      "drawn_at": "A_REMPLIR",
+      "numbers": "A_REMPLIR",
+      "total": "A_REMPLIR",
+      "status": null,
+      "status_finished_values": null
+    },
+    "odds": null
+  },
+
+  "melbet_official": {
+    "authorization_confirmed": false,
+    "url": "env:MELBET_RESULTS_URL",
+    "headers": { "Authorization": "env:MELBET_API_KEY" },
+    "poll_interval_seconds": 10,
+    "items_path": "A_REMPLIR_SELON_DOC",
+    "fields": { "game_id": "A_REMPLIR", "drawn_at": "A_REMPLIR", "numbers": "A_REMPLIR" },
+    "odds": null
+  },
+
+  "json_feed": {
+    "authorization_confirmed": false,
+    "url": "env:SEPT_FEED_URL",
+    "headers": {},
+    "poll_interval_seconds": 10,
+    "items_path": "results",
+    "fields": { "game_id": "id", "drawn_at": "date", "numbers": "balls", "total": "sum" },
+    "odds": {
+      "items_path": "odds",
+      "market": "market",
+      "selection": "selection",
+      "odd": "value",
+      "game_id": "game_id"
+    }
+  }
+}

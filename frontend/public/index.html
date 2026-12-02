@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SEPT INTELLIGENCE</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23f5b301'/><text x='16' y='22' font-size='16' text-anchor='middle' font-family='Arial' font-weight='700' fill='%23101418'>7</text></svg>">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="ball">7</span><div><strong>SEPT INTELLIGENCE</strong><small>Analyse statistique 7Bet</small></div></div>
+    <div class="conn" id="conn"><span class="dot"></span><span id="conn-label">Connexion…</span></div>
+    <button class="menu-btn" id="menu-btn" aria-label="Menu">☰</button>
+  </header>
+
+  <nav class="sidebar" id="sidebar">
+    <a href="#/accueil" data-page="accueil">Accueil</a>
+    <a href="#/sommes" data-page="sommes">Analyse des sommes</a>
+    <a href="#/numeros" data-page="numeros">Analyse des numéros</a>
+    <a href="#/couleurs" data-page="couleurs">Couleurs</a>
+    <a href="#/pair-impair" data-page="pair-impair">Pair / Impair</a>
+    <a href="#/historique" data-page="historique">Historique</a>
+    <a href="#/cotes" data-page="cotes">Cotes</a>
+    <a href="#/alertes" data-page="alertes">Alertes <span class="badge" id="alert-badge" hidden>0</span></a>
+    <a href="#/admin" data-page="admin">Administration</a>
+    <p class="nav-note">Les fréquences passées ne prédisent pas les tirages futurs. Jeu d'argent : jouez de façon responsable.</p>
+  </nav>
+
+  <main id="main">
+    <div class="sim-banner" id="sim-banner" hidden>DONNÉES SIMULÉES — aucune source réelle n'est encore connectée. Ces chiffres ne reflètent pas le jeu réel.</div>
+    <div class="toolbar" id="toolbar" hidden>
+      <label>Fenêtre
+        <select id="window-select">
+          <option value="20">20 derniers</option>
+          <option value="50">50 derniers</option>
+          <option value="100" selected>100 derniers</option>
+          <option value="500">500 derniers</option>
+          <option value="1000">1 000 derniers</option>
+          <option value="0">Historique complet</option>
+        </select>
+      </label>
+      <label>Données
+        <select id="scope-select">
+          <option value="auto">Automatique</option>
+          <option value="reel">Réelles (direct + import + saisie)</option>
+          <option value="simulation">Simulation</option>
+          <option value="tout">Tout</option>
+        </select>
+      </label>
+    </div>
+    <section id="view"></section>
+  </main>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/charts.js"></script>
+  <script src="/js/pages.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
